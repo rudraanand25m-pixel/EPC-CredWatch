@@ -162,6 +162,96 @@ def classify_event(text: str) -> dict[str, str]:
     return {"category": "Other disclosure", "severity": "low"}
 
 
+def assess_credit_impact(text: str, classification: dict[str, str]) -> dict[str, Any]:
+    """Transparent rule-based triage overlay; never changes the underlying ECRI."""
+    t = text.lower()
+    category = classification.get("category", "Other disclosure")
+
+    if category == "Legal / regulatory":
+        priority, direction, label = 95, "Potentially adverse", "Legal / regulatory exposure"
+        rationale = "A legal or regulatory development may affect contract eligibility, enforceability, guarantees, cash flows or operating permissions. The actual order and current legal status must be checked."
+        action = "Open the original filing and underlying order; verify jurisdiction, current status, stays or appeals, affected contracts, quantified exposure and any guarantee or debarment implications. Escalate to legal and credit review."
+    elif category == "Rating action":
+        if any(x in t for x in ["downgrade", "negative outlook", "rating watch", "credit watch"]):
+            priority, direction, label = 88, "Potentially adverse", "Rating deterioration / surveillance"
+            rationale = "A downgrade, negative outlook or watch may indicate weakening credit fundamentals, but the affected instrument and agency rationale must be verified."
+            action = "Confirm the agency, instrument, rating/outlook, effective date and rationale; assess covenant triggers, lender limits, borrowing costs and rating-linked facility terms."
+        elif "upgrade" in t:
+            priority, direction, label = 42, "Potentially positive", "Rating improvement"
+            rationale = "An upgrade may improve funding access, but it does not by itself establish stronger project-level cash generation or repayment capacity."
+            action = "Verify the exact instrument and agency rationale; compare the stated drivers with cash conversion, leverage, working capital and existing lender conditions."
+        else:
+            priority, direction, label = 55, "Monitor", "Rating surveillance update"
+            rationale = "A rating reaffirmation or routine surveillance notice should be checked for outlook, instrument scope, key sensitivities and changes in the agency's rationale."
+            action = "Read the rating rationale and confirm instrument coverage, outlook, key sensitivities, debt definitions and any conditions or monitoring triggers."
+    elif category == "Audit / governance":
+        priority, direction, label = 90, "Potentially adverse", "Audit / reporting concern"
+        rationale = "A substantive audit qualification, auditor resignation, fraud-related disclosure or reporting concern warrants primary-document review; the feed label alone is not a finding of misconduct."
+        action = "Review the original filing, auditor language, affected period and financial statements; assess restatement, control, covenant and lender implications and obtain management/auditor clarification."
+    elif category == "Board / management change":
+        if any(x in t for x in ["resignation", "cessation"]):
+            priority, direction, label = 58, "Governance watch", "Leadership continuity watch"
+            rationale = "A director, KMP, SMP or senior-management exit may create oversight, succession or execution-continuity questions. A resignation alone is not evidence of financial distress."
+            action = "Confirm the exact role and reason for departure, replacement timeline, succession cover, signing/approval authority and any impact on key projects or control functions; review subsequent filings."
+        elif any(x in t for x in ["appointment", "appointed"]):
+            priority, direction, label = 40, "Monitor", "Leadership transition"
+            rationale = "A key appointment may strengthen or change governance and execution capacity; assess role, experience and transition arrangements before drawing a credit conclusion."
+            action = "Verify the appointee's role, experience, effective date, responsibilities and transition plan; check whether the change addresses a prior vacancy or control issue."
+        else:
+            priority, direction, label = 50, "Monitor", "Governance / key-function change"
+            rationale = "A change involving directors, key management, an auditor or the registrar/transfer agent needs role-specific review; the announcement may be routine or material depending on context."
+            action = "Identify precisely which role is changing, the reason and effective date, replacement arrangements and any impact on governance, reporting continuity or statutory compliance."
+    elif category == "Financial results":
+        priority, direction, label = 55, "Financial review", "Financial performance disclosure"
+        rationale = "A results announcement is relevant to earnings quality and repayment capacity, but its credit direction cannot be inferred without examining the reported numbers and cash-flow context."
+        action = "Compare revenue, EBITDA/PBIDT, PAT, CFO, working-capital movement, contract assets, receivables, borrowings and guidance with the curated baseline; reconcile standalone versus consolidated scope."
+    elif category == "Order / project":
+        if any(x in t for x in ["cancel", "termination", "withdraw", "delayed", "liquidated damages", "penalty"]):
+            priority, direction, label = 82, "Potentially adverse", "Project execution / order risk"
+            rationale = "A cancellation, termination, delay or penalty reference may affect order visibility, execution cash flows or contingent exposure; project-specific facts are essential."
+            action = "Verify contract value, customer, reason, stage of execution, termination rights, claims/penalties, guarantees and expected cash-flow impact; update project concentration and receivable monitoring."
+        else:
+            priority, direction, label = 42, "Commercial review", "Order / project opportunity"
+            rationale = "An order or award may improve revenue visibility, but value, margins, mobilisation funding, payment terms, execution risk and counterparty quality determine its credit value."
+            action = "Verify award status and contract value; assess margin, execution period, mobilisation advances, payment milestones, retention, guarantees, customer quality and working-capital funding."
+    elif category == "Board / corporate action":
+        priority, direction, label = 28, "Routine monitoring", "Corporate action"
+        rationale = "This is generally a routine corporate or shareholder event; check whether it has a material funding, ownership, liquidity or governance implication."
+        action = "Check the record date, cash outflow, ownership or voting implications and whether the event changes liquidity, capital structure or control."
+    else:
+        priority, direction, label = 20, "Context review", "General disclosure"
+        rationale = "The available feed text does not support a specific credit conclusion. Treat this as a context item until the original filing is reviewed."
+        action = "Open the original filing, identify the event and affected business area, then decide whether it changes cash flow, project execution, leverage, governance or legal exposure."
+
+    return {
+        "review_priority": priority,
+        "direction": direction,
+        "label": label,
+        "rationale": rationale,
+        "analyst_action": action,
+        "score_treatment": "No automatic ECRI adjustment. This is a rules-based analyst triage overlay, not a calibrated risk score or probability of default."
+    }
+
+
+def company_credit_context(symbols: list[str]) -> list[dict[str, Any]]:
+    context = []
+    for symbol in symbols:
+        issuer = COMPANY_BY_SYMBOL.get(symbol, {})
+        score = issuer.get("score") or {}
+        decision = issuer.get("decision")
+        if isinstance(decision, dict):
+            decision = decision.get("action")
+        context.append({
+            "symbol": symbol,
+            "name": issuer.get("name", symbol),
+            "ecri": score.get("total"),
+            "ecri_band": score.get("band"),
+            "evidence_confidence": score.get("confidence"),
+            "evidence_confidence_label": score.get("confidence_label"),
+            "baseline_decision_posture": decision
+        })
+
+
 def init_db():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(DB_PATH) as conn:
@@ -293,9 +383,11 @@ def get_events(company: str | None = None, search: str | None = None, severity: 
         sev = classification["severity"]
         if severity and severity != "all" and sev != severity:
             continue
+        impact = assess_credit_impact(combined, classification)
         result.append({"id": row["event_id"], "title": row["title"], "summary": row["summary"], "url": row["url"],
                        "published_at": row["published_at"], "source": row["source_name"], "company_symbols": symbols,
-                       "fetched_at": row["fetched_at"], "category": classification["category"], "severity": sev})
+                       "fetched_at": row["fetched_at"], "category": classification["category"], "severity": sev,
+                       "credit_impact": impact, "company_context": company_credit_context(symbols)})
         if len(result) >= limit:
             break
     return result
