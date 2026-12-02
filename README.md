@@ -63,4 +63,4 @@ EWPI is a separate transparent rules-based analyst prioritisation overlay:
 - `GET /api/config` — product configuration and model status.
 
 ## Submission quality checks
-The GitHub Actions workflow compiles the backend and runs the deterministic EWS unit tests on pushes and pull requests. Before submission, open the deployed app, hard-refresh the browser, check the Live Disclosures and Early Warning pages, export the EWS workbook and confirm the deployed commit matches the latest main-branch commit.
+The GitHub Actions workflow compiles the backend, runs deterministic EWS unit tests and checks the dashboard JavaScript syntax on pushes and pull requests. Before submission, open the deployed app, hard-refresh the browser, check the Live Disclosures and Early Warning pages, export the EWS workbook and confirm the deployed commit matches the latest main-branch commit.
