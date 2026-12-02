@@ -62,8 +62,8 @@ EWPI is a separate transparent rules-based analyst prioritisation overlay:
 - `POST /api/refresh` — manual NSE feed refresh.
 - `GET /api/config` — product configuration and model status.
 
-## Submission quality checks
+## Submission checklist
 See `EWS_METHODOLOGY.md` for the full EWPI trigger rules and `SUBMISSION_CHECKLIST.md` for the final verification sequence.
 
-## Submission quality checks
-The GitHub Actions workflow compiles the backend, runs deterministic EWS unit tests and checks the dashboard JavaScript syntax on pushes and pull requests. Before submission, open the deployed app, hard-refresh the browser, check the Live Disclosures and Early Warning pages, export the EWS workbook and confirm the deployed commit matches the latest main-branch commit.
+## Automated quality checks
+The GitHub Actions workflow compiles the backend, runs EWS unit and application-integration tests, validates the six-issuer API response, checks the five-sheet Excel export and checks dashboard JavaScript syntax on pushes and pull requests. Before submission, open the deployed app, hard-refresh the browser, check the Live Disclosures and Early Warning pages, export the EWS workbook and confirm the deployed commit matches the latest main-branch commit.

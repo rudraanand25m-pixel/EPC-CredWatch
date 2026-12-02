@@ -1,4 +1,4 @@
-# Publish EPC CredWatch 3.0 using GitHub + Render
+# Publish EPC CredWatch 4.0 using GitHub + Render
 
 ## 1. Create the GitHub repository
 - Sign in to GitHub.
@@ -12,7 +12,7 @@
 - Open the extracted `EPC_CredWatch_GitHub_Repo` folder.
 - In the GitHub repository, choose **Add file → Upload files**.
 - Upload the *contents* of the folder, not the outer folder itself.
-- Confirm that `app.py`, `data.json`, `requirements.txt`, `render.yaml` and `static/index.html` are visible at the repository root.
+- Confirm that `app.py`, `risk_engine.py`, `data.json`, `requirements.txt`, `render.yaml`, `static/index.html`, `tests/`, `scripts/` and `.github/workflows/` are visible in the repository.
 - Commit the files to the `main` branch.
 
 ## 3. Deploy on Render
@@ -27,8 +27,10 @@
 Replace `<your-render-url>` with the actual URL assigned by Render:
 - `<your-render-url>/` — dashboard opens.
 - `<your-render-url>/api/health` — health endpoint responds.
+- `<your-render-url>/api/early-warning` — six-company EWPI report responds.
+- `<your-render-url>/api/early-warning/export.xlsx` — five-sheet EWS workbook downloads.
 - `<your-render-url>/api/data` — six-company dataset responds.
-- Test company selector, peer benchmarking, forensic lab, stress lab and credit decision board.
+- Test company selector, peer benchmarking, forensic lab, credit decision board, Early Warning Centre, Stress Lab, Live Disclosures and EWS Excel export.
 - Confirm the public demo does not expose a manual refresh action.
 
 ## Important hosting note

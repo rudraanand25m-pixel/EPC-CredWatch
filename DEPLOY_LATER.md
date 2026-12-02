@@ -1,16 +1,27 @@
-# Publication gate — do not deploy this version yet
+# EPC CredWatch 4.0 — Publication Verification Gate
 
-This build is intentionally prepared for local product testing first. Publish only after the following checks are completed:
+The 4.0 feature build is committed to the main branch and its automated GitHub Actions checks have passed. Complete the following live / human checks before presenting or submitting the deployed application.
 
-1. Verify all six companies' FY26 figures and key ECRI inputs against the original annual-report / audited-result pages.
-2. Resolve or explicitly retain the Afcons contract-asset classification reconciliation, PNC receivable-note reconciliation, and NCC standalone-versus-consolidated scope mismatch.
-3. Confirm the current V3.0 instance successfully fetches the NSE RSS feed on the user's Windows machine.
-4. Test every dashboard tab, company selector, filter, memo export and AI investigation prompt-copy action.
-5. Test Stress Lab with baseline and non-zero scenarios; verify that zero-shock output equals the baseline ECRI.
-6. Add authentication / rate limiting for manual refresh, persistent database storage and safe environment configuration for public hosting.
-7. Test mobile and desktop layouts and confirm that no local secrets or personal data are in the repository.
+## Required live checks
+1. Confirm Render has deployed the latest main-branch commit.
+2. Open the dashboard and hard-refresh the browser.
+3. Verify all navigation sections: Portfolio Cockpit, Company Analysis, Peer Benchmarking, Forensic Lab, Credit Decision Board, Early Warning Centre, Stress & Scenario Lab, Live Disclosures and Methodology & Data.
+4. Confirm `GET /api/early-warning` returns six issuer records.
+5. Download `GET /api/early-warning/export.xlsx` and verify the five worksheets open in Excel.
+6. Check original filing links and the last successful NSE sync timestamp.
+7. Confirm the Decision Board shows the selected issuer's EWPI overlay while ECRI remains separate.
+8. Test the Stress Lab at zero shock and with at least one non-zero scenario.
+9. Check desktop and mobile layouts.
 
-The V3.0 product is a decision-support prototype. ECRI is not a probability of default, external rating, statistically calibrated model or automated lending decision.
+## Data and governance checks
+- Reconcile the Afcons contract-asset classification, PNC receivable-note difference and NCC standalone-versus-consolidated borrower scope before any real credit use.
+- Keep financial statements labelled as curated baseline data; the NSE RSS connector does not automatically refresh financial statements or ratings.
+- Verify legal matters against current court / regulator status, including stays, appeals and subsequent orders.
+- Do not describe ECRI or EWPI as a probability of default, external rating or lending decision.
+- Do not infer fraud from key audit matters or an event category.
+- Confirm missing values remain unavailable rather than being treated as zero.
 
+## Hosting limitations
+The free Render configuration uses SQLite under `/tmp`, which is ephemeral and may reset after a restart or spin-down. It also disables anonymous manual refresh. The NSE connector fetches on startup and polls every 15 minutes while the service is running. Use the paid persistent-disk blueprint only if persistence is required and after checking current Render pricing.
 
-Version 3.0 adds an interactive decision board. It remains local-first; do not publish until the validation and security checks above are completed.
+**Automated tests passed; live Render deployment and browser verification are separate manual gates.**

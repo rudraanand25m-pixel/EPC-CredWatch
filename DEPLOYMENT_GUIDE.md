@@ -46,3 +46,7 @@ After the 4.0 commit is pushed, confirm that the service deploys the latest main
 4. GitHub Actions reports a successful Python unit-test and frontend JavaScript syntax-check run.
 
 Financial statements remain curated research inputs; only the NSE RSS connector is automatically polled.
+
+
+## Version 4.0 — Early Warning Intelligence
+The 4.0 release adds `risk_engine.py`, the Portfolio Early Warning Centre, the EWPI API and a generated five-sheet EWS workbook export. Keep `risk_engine.py` at the repository root alongside `app.py`. The new API routes are documented in `README.md`. GitHub Actions checks Python compilation, unit / integration tests and frontend JavaScript syntax.
