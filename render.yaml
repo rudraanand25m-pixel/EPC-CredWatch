@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: epc-credwatch
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: CREDWATCH_DB_PATH
+        value: /tmp/credwatch.db
+      - key: CREDWATCH_ALLOW_MANUAL_REFRESH
+        value: "false"
