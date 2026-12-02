@@ -19,6 +19,12 @@ import requests
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import StreamingResponse
+from io import BytesIO
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.utils import get_column_letter
+from risk_engine import build_early_warning_report
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -393,7 +399,7 @@ def get_events(company: str | None = None, search: str | None = None, severity: 
     return result
 
 
-app = FastAPI(title="EPC CredWatch | Integrated Credit Intelligence", version="3.0.0")
+app = FastAPI(title="EPC CredWatch | Integrated Credit Intelligence", version="4.0.0")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
@@ -440,6 +446,115 @@ def events(company: str | None = None, q: str | None = None, severity: str | Non
     return get_events(company, q, severity, limit)
 
 
+@app.get("/api/early-warning")
+def early_warning():
+    """Portfolio EWS derived from the curated baseline plus currently stored NSE disclosures."""
+    return build_early_warning_report(DATA, get_events(limit=500), get_health())
+
+
+@app.get("/api/early-warning/export.xlsx")
+def export_early_warning():
+    report = build_early_warning_report(DATA, get_events(limit=500), get_health())
+    wb = Workbook()
+    summary = wb.active
+    summary.title = "Portfolio Summary"
+    navy, blue, pale, white = "10233F", "356EE6", "EAF1FF", "FFFFFF"
+    thin = Side(style="thin", color="DDE5EF")
+
+    def style_header(ws, row=1):
+        for cell in ws[row]:
+            cell.fill = PatternFill("solid", fgColor=navy)
+            cell.font = Font(color=white, bold=True, size=10)
+            cell.alignment = Alignment(vertical="center", wrap_text=True)
+        ws.row_dimensions[row].height = 28
+
+    def style_body(ws):
+        for row in ws.iter_rows(min_row=2):
+            for cell in row:
+                cell.alignment = Alignment(vertical="top", wrap_text=True)
+                cell.border = Border(bottom=thin)
+        ws.freeze_panes = "A2"
+        ws.auto_filter.ref = ws.dimensions
+
+    summary.append(["EPC CredWatch 4.0 — Portfolio Early Warning Snapshot", "Value"])
+    summary.append(["Model", report["model"]["name"]])
+    summary.append(["Data cut-off", report["summary"]["data_as_of"]])
+    summary.append(["Monitored issuers", report["summary"]["issuer_count"]])
+    summary.append(["High priority", report["summary"]["high_count"]])
+    summary.append(["Elevated", report["summary"]["elevated_count"]])
+    summary.append(["Watch", report["summary"]["watch_count"]])
+    summary.append(["Routine", report["summary"]["routine_count"]])
+    summary.append(["Mean EWPI", report["summary"]["mean_ews"]])
+    summary.append(["NSE events in current portfolio feed", report["summary"]["nse_event_count"]])
+    summary.append(["Last successful NSE sync", report["summary"]["last_nse_sync"] or "Not available"])
+    summary.append(["EWS guardrail", report["model"]["guardrail"]])
+    style_header(summary)
+    style_body(summary)
+    summary.column_dimensions["A"].width = 38
+    summary.column_dimensions["B"].width = 105
+
+    companies = wb.create_sheet("Company EWS")
+    companies.append(["Symbol", "Company", "EWPI", "EWS band", "Financial points", "Event points", "ECRI baseline", "ECRI band", "Evidence confidence", "Baseline decision posture", "Signal count", "Analyst response"])
+    for c in report["companies"]:
+        companies.append([c["symbol"], c["name"], c["ews_score"], c["band"], c["financial_points"], c["event_points"], c["ecri"], c["ecri_band"], c["evidence_confidence"], c["baseline_decision_posture"], c["signal_count"], c["recommendation"]])
+    style_header(companies)
+    style_body(companies)
+    for idx, width in enumerate([13, 32, 10, 14, 16, 13, 14, 14, 18, 42, 13, 90], 1):
+        companies.column_dimensions[get_column_letter(idx)].width = width
+
+    queue = wb.create_sheet("Analyst Action Queue")
+    queue.append(["Company", "Symbol", "Alert type", "Domain", "Severity", "Alert", "Evidence / detail", "Recommended analyst action", "EWS points", "Event review priority", "Publication time", "Source label", "Original source URL", "Scope / deduplication note"])
+    for item in report["action_queue"]:
+        queue.append([item["company"], item["symbol"], item["type"], item["domain"], item["severity"], item["title"], item["detail"], item["action"], item["points"], item.get("review_priority"), item.get("published_at"), item["source_label"], item.get("source_url"), item.get("scope_note")])
+    style_header(queue)
+    style_body(queue)
+    for idx, width in enumerate([30, 13, 18, 22, 13, 42, 75, 85, 12, 18, 24, 30, 65, 65], 1):
+        queue.column_dimensions[get_column_letter(idx)].width = width
+    for row in queue.iter_rows(min_row=2):
+        url_cell = row[12]
+        if url_cell.value:
+            url_cell.hyperlink = url_cell.value
+            url_cell.style = "Hyperlink"
+
+    signals = wb.create_sheet("Signal Detail")
+    signals.append(["Company", "Symbol", "Signal domain", "Severity", "Points", "Signal", "Evidence detail", "Analyst action", "Metric", "Source label", "Source URL", "Scope note"])
+    for c in report["companies"]:
+        for s in c["financial_signals"]:
+            signals.append([c["name"], c["symbol"], s["domain"], s["severity"], s["points"], s["title"], s["detail"], s["action"], s["metric"], s["source_label"], s["source_url"], s["scope_note"]])
+    style_header(signals)
+    style_body(signals)
+    for idx, width in enumerate([30, 13, 22, 13, 10, 42, 75, 85, 24, 30, 65, 65], 1):
+        signals.column_dimensions[get_column_letter(idx)].width = width
+
+    methodology = wb.create_sheet("Methodology & Limits")
+    methodology.append(["Item", "Definition"])
+    rows = [
+        ["EWPI", report["model"]["name"]],
+        ["Structure", "Financial warning points capped at 70 + current NSE event points capped at 30; total 0–100."],
+        ["Bands", "Routine 0–19; Watch 20–39; Elevated 40–59; High 60–100."],
+        ["Financial triggers", "Negative CFO; CFO/PAT conversion; revenue / PAT contraction; operating-margin compression; deterioration in historical working-capital and debtor days; leverage increase; exceptional gains; receivable-release dependence; interim cash-flow signals; negative rating outlook / watch."],
+        ["Event triggers", "NSE disclosure categories and transparent credit-impact triage; only the highest-scoring event in each category per issuer contributes, with event-age decay."],
+        ["Data scope", report["model"]["scope_rule"]],
+        ["Financial data freshness", report["model"]["financial_data_status"]],
+        ["Live data freshness", report["model"]["event_data_status"]],
+        ["No auto-rescoring", "EWPI does not modify ECRI. ECRI remains the separate provisional screening model in the curated baseline."],
+        ["Limitations", report["model"]["guardrail"]],
+        ["Human review", "Analysts must inspect original filings, verify borrower identity and scope, validate calculations and assess legal status before any credit action."],
+    ]
+    for row in rows:
+        methodology.append(row)
+    style_header(methodology)
+    style_body(methodology)
+    methodology.column_dimensions["A"].width = 30
+    methodology.column_dimensions["B"].width = 120
+
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+    headers = {"Content-Disposition": 'attachment; filename="EPC_CredWatch_Early_Warning_Report.xlsx"'}
+    return StreamingResponse(output, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers=headers)
+
+
 @app.get("/api/health")
 def health():
     return get_health()
@@ -454,7 +569,8 @@ async def refresh():
 
 @app.get("/api/config")
 def config():
-    return {"product": "EPC CredWatch", "version": "3.0.0", "data_mode": "Curated FY22-FY26 financial baseline + H1 FY27 pulse + live NSE public RSS + interactive credit decision board + user-driven ECRI stress lab",
+    return {"product": "EPC CredWatch", "version": "4.0.0", "data_mode": "Curated FY22-FY26 financial baseline + H1 FY27 pulse + live NSE RSS + ECRI + portfolio early-warning priority index + decision board + stress lab",
             "refresh_interval_minutes": REFRESH_INTERVAL_SECONDS // 60, "companies": list(COMPANY_BY_SYMBOL.keys()),
             "allow_manual_refresh": ALLOW_MANUAL_REFRESH,
-            "ecri_status": "ECRI v0.9 provisional screening model; not calibrated to default probabilities or external ratings."}
+            "ecri_status": "ECRI v0.9 provisional screening model; not calibrated to default probabilities or external ratings.",
+            "ews_status": "EWPI v1.0 transparent rules-based analyst prioritisation overlay; not a probability of default and does not modify ECRI."}

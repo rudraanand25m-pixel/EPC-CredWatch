@@ -24,3 +24,12 @@
 - Added KEC trade acceptances of ₹2,120.73 Cr to the EPC working-capital anatomy and workbook.
 - Replaced the magnitude-only KEC cash-flow bars with a cumulative waterfall and separated revenue / PAT chart scales.
 - Updated application version to 3.0.0.
+
+
+## 4.0.0 — Portfolio Early-Warning Intelligence
+- Added EWPI v1.0: financial warning signals (maximum 70 points) plus live NSE event signals (maximum 30 points).
+- Added issuer-level early-warning rankings, source-linked financial signals and a unified analyst action queue.
+- Added event-age decay and category-level event deduplication; repeated notices remain visible without being double-counted.
+- Added downloadable EWS Excel report with portfolio summary, issuer ranking, analyst queue, signal detail and methodology.
+- Added unit tests and GitHub Actions quality checks.
+- Preserved ECRI as a separate baseline model; EWPI does not modify ECRI or represent PD.
