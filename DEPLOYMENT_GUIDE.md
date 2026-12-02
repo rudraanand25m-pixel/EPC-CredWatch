@@ -36,3 +36,13 @@ Use `render.paid.yaml` as the Blueprint file instead of `render.yaml` (or tempor
 - [ ] Manual refresh is hidden in public mode and `POST /api/refresh` is blocked.
 - [ ] Source links open the original filings.
 - [ ] Share the actual Render URL only after these checks pass.
+
+
+## Version 4.0 deployment verification
+After the 4.0 commit is pushed, confirm that the service deploys the latest main-branch commit. The new dashboard requires the `risk_engine.py` module and the `openpyxl` dependency (already included in `requirements.txt`). Verify:
+1. `GET /api/early-warning` returns an EWPI portfolio report.
+2. `GET /api/early-warning/export.xlsx` downloads the five-sheet EWS snapshot.
+3. The Early Warning Centre and its links render after a hard browser refresh.
+4. GitHub Actions reports a successful Python unit-test and frontend JavaScript syntax-check run.
+
+Financial statements remain curated research inputs; only the NSE RSS connector is automatically polled.

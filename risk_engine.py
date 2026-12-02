@@ -267,7 +267,7 @@ def build_early_warning_report(
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
         now = now.replace(tzinfo=timezone.utc)
-    events, health = events or [], health or []
+    events, health = events or [], health or {}
     companies, queue = [], []
 
     for issuer in data.get("companies", []):
