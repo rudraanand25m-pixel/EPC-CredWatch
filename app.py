@@ -271,7 +271,7 @@ def get_events(company: str | None = None, search: str | None = None, severity: 
     result = []
     for row in rows:
         symbols = json.loads(row["company_symbols"])
-        if company and company not in symbols:
+        if company and company.strip().lower() not in {"all", "any"} and company.strip().upper() not in symbols:
             continue
         combined = f'{row["title"]} {row["summary"]}'.lower()
         if search and search.lower() not in combined:
