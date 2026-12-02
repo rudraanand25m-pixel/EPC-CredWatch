@@ -10,7 +10,7 @@ An AI-assisted financial statement analysis, forensic monitoring and credit deci
 4. **Forensic lab** — evidence-backed audit, legal, working-capital, earnings-quality and scope-reconciliation triggers. Flags are not fraud conclusions.
 5. **Credit decision board** — interactive borrower / facility decision workspace, risk and evidence meters, structure-fit assessment, decision gates, conditions precedent, monitoring triggers, facility-sizing evidence checklist and exportable decision memo.
 6. **Stress & scenario lab** — user-controlled sensitivity shocks for cash conversion, collection delay, contract assets, leverage, margins and new forensic events; recalculates ECRI components and total.
-7. **Live disclosures** — NSE Corporate Announcements RSS connector, event classification, SQLite storage, 15-minute polling, manual refresh and source timestamps.
+7. **Live disclosures & credit impact overlay** — NSE Corporate Announcements RSS connector, event classification, SQLite storage, 15-minute polling, source timestamps, borrower ECRI context and transparent rule-based analyst review priorities. The live overlay never automatically changes the baseline ECRI.
 8. **AI investigation prompt pack** — company-specific, source-grounded context that an analyst can copy into ChatGPT / Claude for a second-pass review; no automatic remote LLM transmission.
 9. **Methodology & data** — ECRI weights, score bands, thresholds, confidence, source lineage, AI workflow and limitations.
 
@@ -82,3 +82,8 @@ Run locally on Windows:
 1. Extract the ZIP.
 2. Double-click `run_windows.bat`.
 3. Open `http://127.0.0.1:8000`.
+
+
+## Version 3.1 – Live Credit Impact Overlay
+
+Each portfolio-matched NSE event now carries a transparent rule-based analyst triage assessment: review priority, direction, rationale and suggested analyst action. The event is linked to the issuer's curated ECRI baseline, evidence confidence and existing decision posture. The review-priority metric is not a calibrated risk score, probability of default or automatic ECRI adjustment. Analysts must inspect the original exchange filing and independently assess materiality.
