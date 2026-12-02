@@ -8,7 +8,7 @@ EWPI is not a probability of default, forecast, external rating, credit approval
 ## Architecture
 - Financial component: maximum 70 points.
 - Current NSE event component: maximum 30 points.
-- Total: 0–100.
+- Total: 0–100, calculated as `min(100, min(70, financial points) + min(30, event points))`.
 - Bands: Routine 0–19; Watch 20–39; Elevated 40–59; High 60–100.
 
 ## Financial signal rules
@@ -40,7 +40,7 @@ Financial points are capped at 70. Some additional indicators are shown as zero-
 ## Live event rules
 The event component uses the credit-impact direction and review priority assigned to the NSE announcement. Potentially adverse events receive the highest base contribution; governance, financial-review and routine events receive lower contributions. Event contribution decays with age: full within 30 days, 75% within 90 days, 50% within 180 days and 25% thereafter.
 
-Only the highest-scoring event in each disclosure category per issuer contributes to EWPI. Other events remain visible in the analyst queue but are not double-counted. The event component is capped at 30.
+Event base points are: potentially adverse priority ≥90 = 20; priority ≥80 = 17; other potentially adverse = 13; financial review = 10; governance watch = 9; monitor = 5; commercial review = 4; routine monitoring = 2; potentially positive = 0. Event-age multipliers are 1.00 through 30 days, 0.75 through 90 days, 0.50 through 180 days and 0.25 thereafter; an undated event uses 0.50 pending verification. Only the highest-scoring event in each disclosure category per issuer contributes to EWPI. Other events remain visible in the analyst queue but are not double-counted. The event component is capped at 30.
 
 ## Data scope and guardrails
 - Historical FY22–FY26 financial series is a curated, rounded secondary-source panel.

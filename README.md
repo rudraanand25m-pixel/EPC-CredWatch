@@ -28,7 +28,7 @@ EWPI is a separate transparent rules-based analyst prioritisation overlay:
 - Current NSE event component: up to 30 points.
 - Bands: Routine 0–19; Watch 20–39; Elevated 40–59; High 60–100.
 - Financial signals include negative CFO, weak CFO/PAT, revenue or PAT contraction, margin compression, deterioration in historical working-capital / debtor days, leverage increase, exceptional gains, receivable-release dependence, interim cash-flow deterioration and negative rating outlook / watch.
-- Event signals use the live disclosure category, credit-impact triage and event age. Only the highest-scoring event in each category per issuer contributes to the event component; repeated events remain visible but are not double-counted.
+- Event signals use the live disclosure category, credit-impact triage and event age. Potentially adverse events score 13–20 base points; governance watch 9; financial review 10; monitor 5; commercial review 4; routine monitoring 2; potentially positive events 0. Age multipliers are 1.00 / 0.75 / 0.50 / 0.25 across 30 / 90 / 180-day thresholds. Only the highest-scoring event in each category per issuer contributes; repeated events remain visible but are not double-counted.
 - Standalone, consolidated, company and rating-agency measures are not combined unless their definitions and reporting perimeter match. Scope and reconciliation issues are shown as zero-point evidence alerts.
 - EWPI does not modify ECRI and is not a probability of default, forecast, external rating or lending recommendation.
 
