@@ -139,7 +139,19 @@ def classify_event(text: str) -> dict[str, str]:
     rules = [
         ("Legal / regulatory", "critical", ["debar", "blacklist", "show cause", "termination", "arbitration", "guarantee invoked", "performance bank guarantee", "court order", "litigation"]),
         ("Rating action", "high", ["rating action", "rating rationale", "downgrade", "upgrade", "rating watch", "negative outlook", "reaffirmed", "credit rating"]),
-        ("Audit / governance", "high", ["auditor", "key audit matter", "qualified opinion", "emphasis of matter", "resignation of auditor", "fraud", "related party"]),
+        # Reserve high audit severity for substantive audit qualifications or auditor exits.
+        # A generic reference to an auditor in a board/KMP/RTA change notice is not enough.
+        ("Audit / governance", "high", ["key audit matter", "qualified opinion", "emphasis of matter", "resignation of auditor", "auditor resignation", "fraud", "related party", "adverse opinion", "disclaimer of opinion", "audit qualification", "material weakness"]),
+        ("Board / management change", "medium", [
+            "resignation of director", "resignation of kmp", "resignation of smp",
+            "resignation of senior management", "change in directors", "change in director",
+            "change in management", "change in kmp", "change in smp",
+            "appointment of director", "appointment of kmp", "appointment of smp",
+            "appointment of senior management", "cessation of director", "cessation of kmp",
+            "change in auditor", "change of auditor", "appointment of auditor",
+            "change in rta", "change of rta", "appointment of rta",
+            "registrar and transfer agent",
+        ]),
         ("Financial results", "medium", ["financial results", "quarter ended", "audited financial", "unaudited financial", "results for the"]),
         ("Order / project", "medium", ["letter of award", "loa", "order book", "contract awarded", "work order", "l1 bidder", "letter of acceptance", "project award"]),
         ("Board / corporate action", "low", ["board meeting", "dividend", "record date", "annual general meeting", "postal ballot"]),
@@ -276,13 +288,14 @@ def get_events(company: str | None = None, search: str | None = None, severity: 
         combined = f'{row["title"]} {row["summary"]}'.lower()
         if search and search.lower() not in combined:
             continue
-        cat = classify_event(combined)
-        sev = row["severity"] or cat["severity"]
+        # Reclassify on read so improved rules also correct already-stored feed records.
+        classification = classify_event(combined)
+        sev = classification["severity"]
         if severity and severity != "all" and sev != severity:
             continue
         result.append({"id": row["event_id"], "title": row["title"], "summary": row["summary"], "url": row["url"],
                        "published_at": row["published_at"], "source": row["source_name"], "company_symbols": symbols,
-                       "fetched_at": row["fetched_at"], "category": row["category"] or cat["category"], "severity": sev})
+                       "fetched_at": row["fetched_at"], "category": classification["category"], "severity": sev})
         if len(result) >= limit:
             break
     return result
