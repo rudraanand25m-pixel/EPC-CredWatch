@@ -1,7 +1,10 @@
-__pycache__/
-*.py[cod]
 .venv/
 venv/
+__pycache__/
+*.py[cod]
+credwatch.db
+*.sqlite3
 .env
-*.db
 .DS_Store
+Thumbs.db
+.vscode/
