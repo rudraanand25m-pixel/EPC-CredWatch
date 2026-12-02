@@ -33,3 +33,6 @@
 - Added downloadable EWS Excel report with portfolio summary, issuer ranking, analyst queue, signal detail and methodology.
 - Added unit tests and GitHub Actions quality checks.
 - Preserved ECRI as a separate baseline model; EWPI does not modify ECRI or represent PD.
+
+- Frontend: added dedicated Portfolio Early Warning Centre, portfolio cockpit snapshot, decision-board linkage, analyst action queue and EWS workbook download.
+- Version metadata updated to 4.0.
